@@ -1,0 +1,11 @@
+{
+  "name": "tokenware",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler@4 d1 migrations apply DB --local && npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 d1 migrations apply DB --remote && npx wrangler@4 deploy",
+    "member": "bun member.js",
+    "test": "bun test"
+  }
+}

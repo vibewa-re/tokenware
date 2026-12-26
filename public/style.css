@@ -1,0 +1,396 @@
+/* Type, colour and spacing follow the homepage: https://github.com/vibewa-re/homepage */
+
+@font-face {
+  font-family: "Jersey 10";
+  src: url("/fonts/jersey-10.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --ink: #111;
+  --grey: #6b6b6b;
+  --blue: #3b82f6;
+  --purple: #9333ea;
+  --gutter: 40px;
+  --header: 86px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+/* One font pixel is 75/1400 em, so sizes are multiples of 18.6667px to land on whole screen pixels. */
+body {
+  font: 18.6667px / 28px "Jersey 10", monospace;
+  letter-spacing: 1px;
+  color: var(--ink);
+  background: #fff;
+}
+
+h1, h2, th {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0 48px;
+  height: var(--header);
+  padding: 8px var(--gutter) 0;
+}
+
+header img {
+  display: block;
+}
+
+nav, .choice {
+  display: flex;
+  gap: 0 20px;
+}
+
+/* The triangle is drawn on the font's pixel grid, like the sort markers. */
+select {
+  margin-left: auto;
+  padding: 0 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  appearance: none;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10v2H8v2H6v2H4V4H2V2H0z' fill='%23111'/%3E%3C/svg%3E") right 12px / 10px 6px no-repeat;
+}
+
+/* Pages, ranges and chart options: the current one is underlined. */
+nav a, .choice label {
+  color: var(--grey);
+  text-decoration: none;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+
+nav a:hover, .choice label:hover {
+  color: var(--ink);
+}
+
+nav [aria-current], .choice :checked + span {
+  color: var(--ink);
+  text-decoration: underline 2px;
+}
+
+.choice {
+  border: 0;
+  padding: 0;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice :focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+main {
+  padding: 40px var(--gutter) 64px;
+}
+
+main[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+section {
+  margin-top: 64px;
+}
+
+section > header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  height: auto;
+  margin-bottom: 20px;
+  padding: 0;
+}
+
+.message {
+  color: var(--grey);
+}
+
+.message button {
+  color: var(--ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+
+/* Figures */
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 40px 64px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 64px;
+}
+
+.stats dt, .stats .hint, .total dt {
+  color: var(--grey);
+}
+
+.stats dd, .total dd {
+  margin: 0;
+}
+
+.stats .value {
+  font-size: 37.3333px;
+  line-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.total dd {
+  font-size: 168px;
+  line-height: 126px;
+  letter-spacing: 0;
+}
+
+/* The currency sign gets the logomark's gradient, like the V in the wordmark. */
+.total .sign {
+  color: transparent;
+  background: linear-gradient(109deg, var(--blue) 8%, var(--purple) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Charts */
+
+.chart {
+  position: relative;
+  margin-left: 72px;
+  padding-bottom: 32px;
+}
+
+.plot {
+  position: relative;
+  height: 288px;
+  touch-action: pan-y;
+}
+
+.plot > canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+.tick {
+  position: absolute;
+  color: var(--grey);
+  white-space: nowrap;
+}
+
+.tick.y {
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+
+.tick.x {
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+}
+
+.tip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  min-width: 200px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  pointer-events: none;
+}
+
+.tip dl > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tip dt {
+  white-space: nowrap;
+}
+
+.tip dd {
+  margin: 0 0 0 auto;
+  padding-left: 16px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li, .model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend .value {
+  color: var(--grey);
+}
+
+.swatch {
+  flex: none;
+}
+
+/* Tables */
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th, td {
+  padding: 4px 0 4px 32px;
+  text-align: right;
+}
+
+th:first-child, td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+th {
+  color: var(--grey);
+}
+
+th button:hover, th[aria-sort] {
+  color: var(--ink);
+}
+
+th[aria-sort] button::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 6px;
+  margin-right: 8px;
+  vertical-align: 3px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 2px, 8px 2px, 8px 4px, 6px 4px, 6px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
+}
+
+th[aria-sort="ascending"] button::before {
+  transform: scaleY(-1);
+}
+
+td > canvas {
+  margin-left: auto;
+}
+
+@media (max-width: 1100px) {
+  .total dd {
+    font-size: 112px;
+    line-height: 84px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 20px;
+  }
+
+  body > header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 20px;
+    row-gap: 20px;
+  }
+
+  .ranges {
+    margin-left: auto;
+  }
+
+  .pages {
+    order: 1;
+  }
+
+  select {
+    order: 2;
+    margin-left: 0;
+  }
+
+  main {
+    padding-top: 32px;
+  }
+
+  section {
+    margin-top: 48px;
+  }
+
+  .total dd {
+    font-size: 74.6667px;
+    line-height: 56px;
+  }
+
+  .stats {
+    gap: 24px 40px;
+  }
+
+  .chart {
+    margin-left: 56px;
+  }
+}

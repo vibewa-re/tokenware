@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "tokenware",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Deploying needs a "database_id" here. See "Deploy" in the README.
+  "d1_databases": [{ "binding": "DB", "database_name": "tokenware" }],
+  "routes": [{ "pattern": "tokenware.vibewa.re", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
