@@ -103,13 +103,7 @@ bun run test
 
 ## Deploy
 
-Tokenware is a Cloudflare Worker with a D1 database. The first time, create the database and add the `database_id` it prints to `d1_databases` in `wrangler.jsonc`:
-
-```sh
-npx wrangler d1 create tokenware
-```
-
-Then, and for every later deploy:
+Tokenware is a Cloudflare Worker with a D1 database, both configured in `wrangler.jsonc`.
 
 ```sh
 bun run deploy
