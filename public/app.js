@@ -267,7 +267,7 @@ function overview({ total, buckets, unit, spread }) {
         { className: "total" },
         el("dt", {}, "API-equivalent cost"),
         cost.startsWith("$")
-          ? el("dd", {}, el("span", { className: "sign" }, "$"), cost.slice(1))
+          ? el("dd", {}, el("span", { className: "accent" }, "$"), cost.slice(1))
           : el("dd", {}, cost),
       ),
       stats(

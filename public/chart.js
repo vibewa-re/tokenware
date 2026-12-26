@@ -1,6 +1,5 @@
-// Charts drawn like the homepage's sand plate: one canvas pixel per cell, scaled
-// up, in the logomark's colours. Series differ by colour and by how densely
-// they're dithered, since there are only three colours.
+// Charts drawn as pixel art: one canvas pixel per cell, scaled up. Series differ
+// by colour and by how densely they're dithered, since there are only three colours.
 
 const INK = [17, 17, 17];
 const BLUE = [59, 130, 246];
@@ -30,7 +29,7 @@ export function el(tag, props, ...children) {
   return node;
 }
 
-/** The homepage's 4×4 ordered dither. */
+/** A 4×4 ordered dither. */
 function threshold(x, y) {
   x &= 3;
   y &= 3;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Pushes this machine's token usage to Tokenware. Needs Node 18 or later.
+// Pushes this machine's token usage to a Tokenware server. Needs Node 18 or later.
 //
-//   node push.mjs            asks for your token the first time, then remembers it
+//   node push.mjs            asks for the endpoint and your token once, then remembers them
 //   node push.mjs --dry-run  prints what would be sent, and sends nothing
 //
 // Usage comes from `npx toktrack`. What leaves your machine is a random id for
@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-const URL = process.env.TOKENWARE_URL ?? "https://tokens.vibewa.re";
+/** Shared with the tray app: { url, token, device }. */
 const CONFIG = join(homedir(), ".config", "tokenware.json");
 const FIELDS = [
   "count",
@@ -47,12 +47,26 @@ function writeConfig(config) {
   writeFileSync(CONFIG, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
 }
 
-async function askToken() {
-  if (!process.stdin.isTTY) fail("No token yet. Run this once in a terminal, or set TOKENWARE_TOKEN.");
+async function ask(name, variable) {
+  if (!process.stdin.isTTY) fail(`No ${name} yet. Run this once in a terminal, or set ${variable}.`);
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  const token = (await prompt.question("Tokenware token: ")).trim();
+  const answer = (await prompt.question(`Tokenware ${name}: `)).trim();
   prompt.close();
-  return token || fail("A token is needed to push.");
+  return answer || fail(`Pushing needs the ${name}.`);
+}
+
+/** Checks a typed endpoint and returns it without a trailing slash. */
+function parseEndpoint(text) {
+  let url;
+  try {
+    url = new URL(text.includes("://") ? text : `https://${text}`);
+  } catch {
+    fail(`${text} isn't a web address.`);
+  }
+  // The token goes with every push, so it must not cross a network unencrypted.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) fail("The endpoint must start with https://");
+  return (url.origin + url.pathname).replace(/\/+$/, "");
 }
 
 /** Local usage only: machines toktrack reads over SSH push their own. */
@@ -84,26 +98,32 @@ if (process.argv.includes("--dry-run")) {
 }
 
 const saved = readConfig();
-const token = process.env.TOKENWARE_TOKEN ?? saved.token ?? (await askToken());
+const url = parseEndpoint(process.env.TOKENWARE_URL ?? saved.url ?? (await ask("endpoint", "TOKENWARE_URL")));
+const token = process.env.TOKENWARE_TOKEN ?? saved.token ?? (await ask("token", "TOKENWARE_TOKEN"));
 // Usage is stored per device. Losing this id would count the machine twice, so
 // it's saved before anything is sent.
 const device = saved.device ?? randomUUID();
 if (!saved.device) writeConfig({ ...saved, device });
 
 const days = readUsage();
-const response = await fetch(`${URL}/api/usage`, {
+const response = await fetch(`${url}/api/usage`, {
   method: "POST",
   headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
   body: JSON.stringify({ device, days }),
-}).catch((error) => fail(`Can't reach ${URL}: ${error.cause?.message ?? error.message}`));
+}).catch((error) => fail(`Can't reach ${url}: ${error.cause?.message ?? error.message}`));
 
 if (response.status === 401) {
   // Forget it, so the next run asks for a new one.
-  if (token === saved.token) writeConfig({ device });
+  if (token === saved.token) writeConfig({ ...saved, token: undefined });
   fail("Tokenware doesn't recognise that token. Ask for a new one and run this again.");
 }
 if (!response.ok) fail(`Push failed (${response.status}): ${await response.text()}`);
 
-if (!process.env.TOKENWARE_TOKEN && token !== saved.token) writeConfig({ device, token });
+// What came from the environment stays there.
+writeConfig({
+  url: process.env.TOKENWARE_URL ? saved.url : url,
+  token: process.env.TOKENWARE_TOKEN ? saved.token : token,
+  device,
+});
 const { days: count } = await response.json();
 console.log(`Pushed ${count} ${count === 1 ? "day" : "days"} of usage.`);
