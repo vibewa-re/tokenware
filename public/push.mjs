@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-const URL = process.env.TOKENWARE_URL ?? "https://tokenware.vibewa.re";
+const URL = process.env.TOKENWARE_URL ?? "https://tokens.vibewa.re";
 const CONFIG = join(homedir(), ".config", "tokenware.json");
 const FIELDS = [
   "count",

@@ -11,7 +11,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "tokenware", "database_id": "b2c4f37e-ad43-4c8d-abd2-d0df24e2519e" }
   ],
-  "routes": [{ "pattern": "tokenware.vibewa.re", "custom_domain": true }],
+  "routes": [{ "pattern": "tokens.vibewa.re", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false
 }

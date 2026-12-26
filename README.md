@@ -1,6 +1,6 @@
 # Tokenware
 
-Tracks what Vibeware members spend on AI tokens and shows it at [tokenware.vibewa.re](https://tokenware.vibewa.re).
+Tracks what Vibeware members spend on AI tokens and shows it at [tokens.vibewa.re](https://tokens.vibewa.re).
 
 Costs are what the usage would cost at public API prices, as worked out by [toktrack](https://github.com/mag123c/toktrack). They aren't what anyone was billed.
 
@@ -9,7 +9,7 @@ Costs are what the usage would cost at public API prices, as worked out by [tokt
 You need [Node](https://nodejs.org) 18 or later and a token from whoever runs Tokenware.
 
 ```sh
-curl -O https://tokenware.vibewa.re/push.mjs
+curl -O https://tokens.vibewa.re/push.mjs
 node push.mjs
 ```
 
