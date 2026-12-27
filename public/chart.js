@@ -18,7 +18,7 @@ export const OTHER_FILL = { color: INK, density: 0.25 };
 /** Blue to purple across the whole canvas, for charts with one series. */
 export const GRADIENT = { density: 1 };
 const GRID = { color: [190, 190, 190], density: 1 };
-const HOVER = { density: 0.1875 };
+const HOVER = { color: [238, 238, 238], density: 1 };
 const BLANK = { color: [255, 255, 255], density: 1 };
 
 const ROW_COUNT = 72;
@@ -148,6 +148,8 @@ export function barChart({ label, buckets, series, axis, format, share = false }
 
   let width = 0;
   let hovered = -1;
+  /** Edges of the hovered band, as fractions of the plot's width. */
+  let band = [0, 0];
 
   function draw() {
     const cell = width / count < 12 ? 2 : 4;
@@ -155,13 +157,20 @@ export function barChart({ label, buckets, series, axis, format, share = false }
     const rows = (ROW_COUNT * 4) / cell;
     const slot = Math.floor(cols / count);
     const gap = slot < 3 ? 0 : Math.max(1, Math.round(slot * 0.15));
+    const bar = Math.max(1, slot - gap);
     const left = (i) => Math.floor((i * cols) / count);
     paint(canvas, cols, rows, cell, (rect) => {
+      if (hovered >= 0) {
+        // The gap on both sides too, so it shows around a full-height bar.
+        const start = left(hovered) - gap;
+        const size = bar + 2 * gap;
+        rect(start, 0, size, rows, HOVER);
+        band = [start, start + size].map((x) => (x * cell) / width);
+      }
       for (let line = 0; line <= lines; line++) {
         const y = Math.min(rows - 1, Math.round(rows - (line / lines) * rows));
         for (let x = 0; x < cols; x += 4) rect(x, y, 1, 1, GRID);
       }
-      if (hovered >= 0) rect(left(hovered), 0, Math.max(1, slot), rows, HOVER);
       for (let i = 0; i < count; i++) {
         if (!totals[i]) continue;
         const height = (value) => Math.max(1, Math.round((value / max) * rows));
@@ -173,8 +182,8 @@ export function barChart({ label, buckets, series, axis, format, share = false }
           sum += values[i];
           const next = Math.min(top, height(sum));
           const parted = next < top && next - base > 2 ? 1 : 0;
-          rect(left(i), rows - next, Math.max(1, slot - gap), next - base, BLANK);
-          rect(left(i), rows - next + parted, Math.max(1, slot - gap), next - base - parted, fill);
+          rect(left(i), rows - next, bar, next - base, BLANK);
+          rect(left(i), rows - next + parted, bar, next - base - parted, fill);
           base = next;
         }
       }
@@ -198,8 +207,8 @@ export function barChart({ label, buckets, series, axis, format, share = false }
     }
     tip.replaceChildren(el("div", {}, buckets[i].title), list);
     const right = i >= count / 2;
-    tip.style.left = right ? "" : `${((i + 1) / count) * 100}%`;
-    tip.style.right = right ? `${(1 - i / count) * 100}%` : "";
+    tip.style.left = right ? "" : `${band[1] * 100}%`;
+    tip.style.right = right ? `${(1 - band[0]) * 100}%` : "";
   }
 
   const track = (event) => {
