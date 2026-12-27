@@ -1,0 +1,9 @@
+# For `rune bundle`. The icon differs per platform, so package.sh adds it.
+[bundle]
+name = "Tokenware"
+id = "re.vibewa.tokenware"
+publisher = "Tokenware"
+category = "public.app-category.developer-tools"
+copyright = "Tokenware contributors, MIT License"
+sign_identity = "-"
+resources = ["THIRD_PARTY_NOTICES.txt"]

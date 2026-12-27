@@ -3,222 +3,255 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod config;
+mod icon;
+mod panel;
 mod push;
 mod toktrack;
 
 use std::{
-    sync::{Mutex, PoisonError},
+    sync::{LazyLock, Mutex, OnceLock, PoisonError},
     thread,
     time::Duration,
 };
 
 use chrono::Local;
 use config::Config;
-use tauri::{
-    AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder, Wry,
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
-    tray::TrayIconBuilder,
-};
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use panel::Panel;
+use rune::{App, AppSpec, LoginItemStatus, OverlayHandle, Tray, TrayEvent, TrayItem, TraySpec, el};
 use toktrack::Toktrack;
 
+/// Also in rune.toml, and what the installer registers the app as.
+const ID: &str = "re.vibewa.tokenware";
 const PUSH_EVERY: Duration = Duration::from_secs(10 * 60);
-const TRAY: &str = "tray";
-const SETTINGS: &str = "settings";
 
-/// The menu's first line. The lock keeps pushes one at a time.
-struct Status {
-    line: MenuItem<Wry>,
-    toktrack: Mutex<Toktrack>,
+static TRAY: OnceLock<Tray> = OnceLock::new();
+static MENU: Mutex<Menu> = Mutex::new(Menu {
+    status: String::new(),
+    login: false,
+    monochrome: false,
+});
+/// The lock keeps pushes one at a time.
+static TOKTRACK: LazyLock<Mutex<Toktrack>> =
+    LazyLock::new(|| Mutex::new(Toktrack::new(toktrack::folder(ID))));
+
+/// What changes in the tray icon's menu.
+struct Menu {
+    status: String,
+    login: bool,
+    monochrome: bool,
 }
 
-fn show_status(app: &AppHandle, text: &str) {
-    let _ = app.state::<Status>().line.set_text(text);
-    if let Some(tray) = app.tray_by_id(TRAY) {
-        let _ = tray.set_tooltip(Some(format!("Tokenware: {text}")));
+impl Menu {
+    fn items(&self) -> Vec<TrayItem> {
+        let mut items = vec![
+            TrayItem::Action {
+                id: "status".into(),
+                label: self.status.clone(),
+                enabled: false,
+            },
+            TrayItem::Separator,
+            TrayItem::action("push", "Push now"),
+        ];
+        // Some Linux trays open this menu on every click, so the panel needs a way in from here.
+        if cfg!(target_os = "linux") {
+            items.push(TrayItem::action("settings", "Settings…"));
+        }
+        items.extend([
+            TrayItem::check("login", "Start at login", self.login),
+            TrayItem::check("monochrome", "Use monochrome icon", self.monochrome),
+            TrayItem::Separator,
+            TrayItem::action("quit", "Quit"),
+        ]);
+        items
     }
 }
 
+fn update_menu(change: impl FnOnce(&mut Menu)) {
+    let mut menu = MENU.lock().unwrap_or_else(PoisonError::into_inner);
+    change(&mut menu);
+    if let Some(tray) = TRAY.get() {
+        tray.set_menu(menu.items());
+        tray.set_tooltip(format!("Tokenware: {}", menu.status));
+    }
+}
+
+fn show_status(text: &str) {
+    update_menu(|menu| menu.status = text.into());
+}
+
 /// Pushes with the saved settings, or returns None if there aren't any yet.
-fn push_saved(app: &AppHandle) -> Option<Result<u64, String>> {
-    let status = app.state::<Status>();
-    let mut toktrack = status
-        .toktrack
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+fn push_saved() -> Option<Result<u64, String>> {
+    let mut toktrack = TOKTRACK.lock().unwrap_or_else(PoisonError::into_inner);
 
     let mut push = || {
-        let mut config = Config::load()?;
+        let config = Config::load()?;
         let (Some(url), Some(token)) = (config.url.clone(), config.token.clone()) else {
             return Ok(None);
         };
-        show_status(app, "Pushing…");
+        show_status("Pushing…");
         let device = match &config.device {
             Some(device) => device.clone(),
             None => {
                 let device = uuid::Uuid::new_v4().to_string();
-                config.device = Some(device.clone());
-                config.save()?;
+                Config::update(|config| config.device = Some(device.clone()))?;
                 device
             }
         };
         push::push(&toktrack.path()?, &url, &token, &device).map(Some)
     };
     let result = push();
-    show_status(
-        app,
-        &match &result {
-            Ok(Some(_)) => format!("Last push {}", Local::now().format("%H:%M")),
-            Ok(None) => "Not set up".into(),
-            Err(error) => error.clone(),
-        },
-    );
+    show_status(&match &result {
+        Ok(Some(_)) => format!("Last push {}", Local::now().format("%H:%M")),
+        Ok(None) => "Not set up".into(),
+        Err(error) => error.clone(),
+    });
     result.transpose()
 }
 
-fn open_settings(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(SETTINGS) {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        return;
-    }
-    // Building a window inside an event handler deadlocks on Windows.
-    let app = app.clone();
-    thread::spawn(move || {
-        let window = WebviewWindowBuilder::new(&app, SETTINGS, WebviewUrl::default())
-            .title("Tokenware")
-            .inner_size(440.0, 344.0)
-            .resizable(false)
-            .maximizable(false)
-            .center()
-            .build();
-        match window {
-            Ok(window) => _ = window.set_focus(),
-            Err(error) => show_status(&app, &format!("Can't open settings: {error}")),
-        }
-    });
-}
-
-#[tauri::command]
-fn settings() -> Result<Config, String> {
-    Config::load()
-}
-
-/// Saves the settings and tries them out. `async` keeps the push off the main thread.
-#[tauri::command(async)]
-fn save(app: AppHandle, url: &str, token: &str) -> Result<u64, String> {
+/// Saves the settings and tries them out.
+fn save(url: &str, token: &str) -> Result<u64, String> {
     let url = config::parse_endpoint(url)?;
     let token = token.trim();
     if token.is_empty() {
         return Err("Enter your token".into());
     }
-    let config = Config {
-        url: Some(url),
-        token: Some(token.into()),
-        ..Config::load()?
+    Config::update(|config| {
+        config.url = Some(url);
+        config.token = Some(token.into());
+    })?;
+    push_saved().unwrap_or_else(|| Err("The settings weren't saved".into()))
+}
+
+fn save_from_panel(url: String, token: String, panel: OverlayHandle<Panel>) {
+    thread::spawn(move || {
+        let result = save(&url, &token);
+        panel.update(move |panel, _| panel.saved(result));
+    });
+}
+
+fn toggle_login() {
+    let on = !rune::login_item_status().is_enabled();
+    let result = rune::set_login_item(on);
+    let login = rune::login_item_status();
+    update_menu(|menu| menu.login = login.is_enabled());
+    match result {
+        Err(error) => show_status(&format!("Can't change start at login: {error}")),
+        Ok(LoginItemStatus::RequiresApproval) => {
+            show_status("Allow Tokenware to start at login in your system's settings");
+        }
+        Ok(_) => {}
+    }
+}
+
+fn toggle_monochrome() {
+    let config = match Config::update(|config| config.monochrome = !config.monochrome) {
+        Ok(config) => config,
+        Err(error) => return show_status(&error),
     };
-    config.save()?;
-    push_saved(&app).unwrap_or_else(|| Err("The settings weren't saved".into()))
+    if let Some(tray) = TRAY.get()
+        && let Err(error) = tray.set_icon(icon::tray(config.monochrome))
+    {
+        return show_status(&format!("Can't change the icon: {error}"));
+    }
+    update_menu(|menu| menu.monochrome = config.monochrome);
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            open_settings(app)
-        }))
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            None,
-        ))
-        .invoke_handler(tauri::generate_handler![settings, save])
-        .setup(|app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+    // The installer is this exe too, and so is the uninstaller.
+    #[cfg(windows)]
+    rune_update::win_install::cli::run_if_asked_with_product(
+        || {
+            Some(rune_update::win_install::ProductSpec::new(
+                "Tokenware",
+                ID,
+                "tokenware.exe",
+                env!("CARGO_PKG_VERSION"),
+            ))
+        },
+        || None,
+    );
+    rune::set_app_id(ID);
+    let headless = rune::is_headless();
+    if !headless && !rune::single_instance(ID) {
+        return;
+    }
 
-            let handle = app.handle().clone();
-            let autostart = handle.autolaunch().is_enabled().unwrap_or(false);
-            let line = MenuItem::new(app, "Not set up", false, None::<&str>)?;
-            let login = CheckMenuItem::with_id(
-                app,
-                "login",
-                "Start at login",
-                true,
-                autostart,
-                None::<&str>,
-            )?;
-            let menu = Menu::with_items(
-                app,
-                &[
-                    &line,
-                    &PredefinedMenuItem::separator(app)?,
-                    &MenuItem::with_id(app, "push", "Push now", true, None::<&str>)?,
-                    &MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?,
-                    &login,
-                    &PredefinedMenuItem::separator(app)?,
-                    &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
-                ],
-            )?;
-            app.manage(Status {
-                line,
-                toktrack: Mutex::new(Toktrack::new(app.path().app_local_data_dir()?)),
-            });
+    // The app has no window of its own, only the panel.
+    let mut app = App::new(AppSpec::<()> {
+        fonts: &[include_bytes!("../ui/jersey-10.woff2")],
+        ..AppSpec::new("Tokenware", panel::SIZE, || (), |_, _| el())
+    })
+    .windowless()
+    .accessory()
+    // Starting the app again changes nothing: only the icon opens the panel.
+    .on_reopen(|_, _, _| true);
+    let panel = app.overlay(panel::spec(), Panel::new(save_from_panel));
+    let handle = panel.clone();
+    panel.update(move |panel, _| panel.connect(handle));
 
-            TrayIconBuilder::with_id(TRAY)
-                .icon(
-                    app.default_window_icon()
-                        .expect("the app has an icon")
-                        .clone(),
-                )
-                .tooltip("Tokenware")
-                .menu(&menu)
-                .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "push" => {
-                        let app = app.clone();
-                        thread::spawn(move || {
-                            if push_saved(&app).is_none() {
-                                open_settings(&app);
-                            }
-                        });
-                    }
-                    "settings" => open_settings(app),
-                    "login" => {
-                        // The tick has already changed by now.
-                        let launch = app.autolaunch();
-                        let on = login.is_checked().unwrap_or(false);
-                        if let Err(error) = if on {
-                            launch.enable()
-                        } else {
-                            launch.disable()
-                        } {
-                            let _ = login.set_checked(!on);
-                            show_status(app, &format!("Can't change start at login: {error}"));
-                        }
-                    }
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .build(app)?;
-
-            thread::spawn(move || {
-                if push_saved(&handle).is_none() {
-                    open_settings(&handle);
-                }
-                loop {
-                    thread::sleep(PUSH_EVERY);
-                    push_saved(&handle);
-                }
-            });
-            Ok(())
-        })
-        .build(tauri::generate_context!())
-        .expect("Tokenware couldn't start")
-        .run(|_, event| {
-            // Closing the settings window leaves the tray icon running.
-            if let RunEvent::ExitRequested {
-                code: None, api, ..
-            } = event
-            {
-                api.prevent_exit();
+    if !headless {
+        start_tray(app.handle(), panel);
+        thread::spawn(|| {
+            let login = rune::login_item_status().is_enabled();
+            update_menu(|menu| menu.login = login);
+            loop {
+                push_saved();
+                thread::sleep(PUSH_EVERY);
             }
         });
+    }
+    app.run();
+}
+
+fn start_tray(app: rune::AppHandle<()>, panel: OverlayHandle<Panel>) {
+    // An unreadable file shows up in the menu when the first push fails.
+    let monochrome = Config::load().is_ok_and(|config| config.monochrome);
+    update_menu(|menu| menu.monochrome = monochrome);
+    let open = move || {
+        let icon = TRAY.get().and_then(Tray::rect);
+        panel.update(move |panel, _| panel.toggle(icon));
+    };
+    let tray = Tray::new(
+        TraySpec::new(ID, "Tokenware", icon::tray(monochrome)).tooltip("Tokenware"),
+        move |event| match event {
+            TrayEvent::Activate { .. } => open(),
+            TrayEvent::Menu(id) => match id.as_str() {
+                "push" => _ = thread::spawn(push_saved),
+                "settings" => open(),
+                "login" => _ = thread::spawn(toggle_login),
+                "monochrome" => _ = thread::spawn(toggle_monochrome),
+                "quit" => app.quit(),
+                _ => {}
+            },
+            _ => {}
+        },
+    )
+    .expect("Tokenware needs a tray");
+    let _ = TRAY.set(tray);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_menu_shows_the_status_and_ticks_what_is_on() {
+        let items = Menu {
+            status: "Last push 14:20".into(),
+            login: false,
+            monochrome: true,
+        }
+        .items();
+        assert_eq!(
+            items[0],
+            TrayItem::Action {
+                id: "status".into(),
+                label: "Last push 14:20".into(),
+                enabled: false,
+            }
+        );
+        assert!(items.contains(&TrayItem::check("login", "Start at login", false)));
+        assert!(items.contains(&TrayItem::check("monochrome", "Use monochrome icon", true)));
+        assert_eq!(items.last(), Some(&TrayItem::action("quit", "Quit")));
+    }
 }

@@ -1,7 +1,12 @@
 //! Settings, in the file push.mjs uses. Sharing it matters for `device`: usage is
 //! stored per device, so a second id would count this machine twice.
 
-use std::{fs, io::ErrorKind, path::PathBuf};
+use std::{
+    fs,
+    io::ErrorKind,
+    path::PathBuf,
+    sync::{Mutex, PoisonError},
+};
 
 use serde::{Deserialize, Serialize};
 use url::{Host, Url};
@@ -14,6 +19,9 @@ pub struct Config {
     pub token: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device: Option<String>,
+    /// Whether the tray icon is a plain T. Only the app uses this.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub monochrome: bool,
 }
 
 fn path() -> Result<PathBuf, String> {
@@ -34,7 +42,17 @@ impl Config {
         }
     }
 
-    pub fn save(&self) -> Result<(), String> {
+    /// Changes the saved settings, one change at a time, and returns them.
+    pub fn update(change: impl FnOnce(&mut Self)) -> Result<Self, String> {
+        static ONE: Mutex<()> = Mutex::new(());
+        let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut config = Self::load()?;
+        change(&mut config);
+        config.save()?;
+        Ok(config)
+    }
+
+    fn save(&self) -> Result<(), String> {
         let path = path()?;
         let write = || {
             fs::create_dir_all(path.parent().unwrap())?;
@@ -74,7 +92,7 @@ pub fn parse_endpoint(text: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_endpoint;
+    use super::{Config, parse_endpoint};
 
     #[test]
     fn accepts_and_tidies_endpoints() {
@@ -104,5 +122,17 @@ mod tests {
         ] {
             assert!(parse_endpoint(typed).is_err(), "{typed}");
         }
+    }
+
+    #[test]
+    fn reads_files_without_a_monochrome_setting_and_leaves_it_out_when_off() {
+        let file = r#"{"url":"https://tokens.example.com","device":"1"}"#;
+        let mut config: Config = serde_json::from_str(file).unwrap();
+        assert!(!config.monochrome);
+        assert_eq!(serde_json::to_string(&config).unwrap(), file);
+
+        config.monochrome = true;
+        let saved = serde_json::to_string(&config).unwrap();
+        assert!(serde_json::from_str::<Config>(&saved).unwrap().monochrome);
     }
 }

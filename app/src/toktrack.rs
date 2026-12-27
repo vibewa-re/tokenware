@@ -29,6 +29,20 @@ struct Asset {
     digest: Option<String>,
 }
 
+/// Where the system keeps an app's local data.
+pub fn folder(id: &str) -> PathBuf {
+    // Without a home folder the settings can't be read either, so nothing is pushed.
+    let home = env::home_dir().unwrap_or_default();
+    let data = if cfg!(windows) {
+        home.join("AppData/Local")
+    } else if cfg!(target_os = "macos") {
+        home.join("Library/Application Support")
+    } else {
+        home.join(".local/share")
+    };
+    data.join(id)
+}
+
 pub struct Toktrack {
     folder: PathBuf,
     releases: &'static str,

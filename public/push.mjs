@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-/** Shared with the tray app: { url, token, device }. */
+/** Shared with the tray app: { url, token, device }, and settings of its own. */
 const CONFIG = join(homedir(), ".config", "tokenware.json");
 const FIELDS = [
   "count",
@@ -122,6 +122,7 @@ if (!response.ok) fail(`Push failed (${response.status}): ${await response.text(
 
 // What came from the environment stays there.
 writeConfig({
+  ...saved,
   url: process.env.TOKENWARE_URL ? saved.url : url,
   token: process.env.TOKENWARE_TOKEN ? saved.token : token,
   device,
