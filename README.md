@@ -170,7 +170,7 @@ cargo test
 
 `cargo run --features snap -- --window Tokenware --scene pushed --snap panel.png` draws the panel to a file without opening it. The other scenes are in `src/panel.rs`.
 
-To build the installers into `app/out/`, run `package.sh`. On Windows it needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) and Git Bash. On macOS and Linux, first install Rune's CLI from the same `rev` as in `app/Cargo.toml`; on Linux, also point `APPIMAGETOOL` at [appimagetool](https://github.com/AppImage/appimagetool).
+To build the installers into `app/out/`, run `package.sh`. On Windows it needs Git Bash and [Inno Setup 6](https://jrsoftware.org/isinfo.php); if that isn't in `C:\Program Files (x86)`, point `ISCC` at its `ISCC.exe`. On macOS and Linux, first install Rune's CLI from the same `rev` as in `app/Cargo.toml`; on Linux, also point `APPIMAGETOOL` at [appimagetool](https://github.com/AppImage/appimagetool).
 
 ```sh
 cargo install --locked --git https://github.com/anomalyco/rune --rev <rev> rune-cli

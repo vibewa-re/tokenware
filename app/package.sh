@@ -9,7 +9,7 @@ bin=${CARGO_TARGET_DIR:-target}/$target/release/tokenware
 cargo build --release --locked --target "$target"
 
 case $target in
-  *windows*)
+  x86_64-*windows*)
     # Rune's own installer holds the app twice, which makes it several times as large.
     version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
     MSYS2_ARG_CONV_EXCL='*' "${ISCC:-/c/Program Files (x86)/Inno Setup 6/ISCC.exe}" \

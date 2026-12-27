@@ -5,7 +5,6 @@ AppId=re.vibewa.tokenware
 AppName=Tokenware
 AppVersion={#Version}
 AppPublisher=Tokenware
-VersionInfoVersion={#Version}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
