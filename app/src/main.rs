@@ -4,6 +4,7 @@
 
 mod config;
 mod push;
+mod toktrack;
 
 use std::{
     sync::{Mutex, PoisonError},
@@ -19,6 +20,7 @@ use tauri::{
     tray::TrayIconBuilder,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use toktrack::Toktrack;
 
 const PUSH_EVERY: Duration = Duration::from_secs(10 * 60);
 const TRAY: &str = "tray";
@@ -27,7 +29,7 @@ const SETTINGS: &str = "settings";
 /// The menu's first line. The lock keeps pushes one at a time.
 struct Status {
     line: MenuItem<Wry>,
-    pushing: Mutex<()>,
+    toktrack: Mutex<Toktrack>,
 }
 
 fn show_status(app: &AppHandle, text: &str) {
@@ -40,12 +42,12 @@ fn show_status(app: &AppHandle, text: &str) {
 /// Pushes with the saved settings, or returns None if there aren't any yet.
 fn push_saved(app: &AppHandle) -> Option<Result<u64, String>> {
     let status = app.state::<Status>();
-    let _one = status
-        .pushing
+    let mut toktrack = status
+        .toktrack
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
 
-    let push = || {
+    let mut push = || {
         let mut config = Config::load()?;
         let (Some(url), Some(token)) = (config.url.clone(), config.token.clone()) else {
             return Ok(None);
@@ -60,7 +62,7 @@ fn push_saved(app: &AppHandle) -> Option<Result<u64, String>> {
                 device
             }
         };
-        push::push(&url, &token, &device).map(Some)
+        push::push(&toktrack.path()?, &url, &token, &device).map(Some)
     };
     let result = push();
     show_status(
@@ -158,7 +160,7 @@ fn main() {
             )?;
             app.manage(Status {
                 line,
-                pushing: Mutex::new(()),
+                toktrack: Mutex::new(Toktrack::new(app.path().app_local_data_dir()?)),
             });
 
             TrayIconBuilder::with_id(TRAY)

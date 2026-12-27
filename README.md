@@ -28,6 +28,8 @@ The builds aren't signed, so the first start needs a confirmation: on Windows ch
 
 It asks for the endpoint and token the first time, and you can change them later under **Settings** in the tray icon's menu. It then pushes every 10 minutes. Turn on **Start at login** in the same menu to keep it running.
 
+The app downloads [toktrack](https://github.com/mag123c/toktrack) from its GitHub releases the first time it pushes, and checks for a newer version once a day.
+
 On Linux the icon needs a desktop with tray support. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
 
 ### Script
@@ -167,8 +169,6 @@ npx @tauri-apps/cli build    # installers in target/release/bundle/
 cargo test
 ```
 
-Both download the toktrack build that ships in the app and check it against the checksum in `toktrack.js`.
-
 To release it, set the version in `app/Cargo.toml`, run `cargo check` to update the lockfile, commit, and push a matching tag:
 
 ```sh
@@ -189,4 +189,4 @@ GitHub Actions builds it for every platform and drafts a release for you to publ
 
 ## License
 
-[MIT](LICENSE). The font is [Jersey 10](https://github.com/scfried/soft-type-jersey), under the [SIL Open Font License](public/fonts/OFL.txt). The tray app includes toktrack; see its [notices](app/THIRD_PARTY_NOTICES.txt).
+[MIT](LICENSE). The font is [Jersey 10](https://github.com/scfried/soft-type-jersey), under the [SIL Open Font License](public/fonts/OFL.txt).

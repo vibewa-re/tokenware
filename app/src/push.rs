@@ -1,6 +1,6 @@
-//! Reads usage from the bundled toktrack and sends it. Does the same as push.mjs.
+//! Reads usage from toktrack and sends it. Does the same as push.mjs.
 
-use std::{env, process::Command, time::Duration};
+use std::{path::Path, process::Command, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -23,8 +23,8 @@ const FIELDS: [&str; 7] = [
 ];
 
 /// Pushes this machine's whole history and returns how many days that was.
-pub fn push(endpoint: &str, token: &str, device: &str) -> Result<u64, String> {
-    let days = read_usage()?;
+pub fn push(toktrack: &Path, endpoint: &str, token: &str, device: &str) -> Result<u64, String> {
+    let days = read_usage(toktrack)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(60)))
         .http_status_as_error(false)
@@ -60,10 +60,7 @@ pub fn push(endpoint: &str, token: &str, device: &str) -> Result<u64, String> {
 }
 
 /// Local usage only: machines toktrack reads over SSH push their own.
-fn read_usage() -> Result<Vec<Day>, String> {
-    let toktrack = env::current_exe()
-        .map_err(|error| error.to_string())?
-        .with_file_name(format!("tokenware-toktrack{}", env::consts::EXE_SUFFIX));
+fn read_usage(toktrack: &Path) -> Result<Vec<Day>, String> {
     let mut command = Command::new(toktrack);
     command.args(["daily", "--json", "--local-only"]);
     #[cfg(windows)]
