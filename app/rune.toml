@@ -1,0 +1,8 @@
+# For `rune bundle`, which packages for macOS and Linux. The icon and category differ per platform, so package.sh adds them.
+[bundle]
+name = "Tokenware"
+id = "re.vibewa.tokenware"
+publisher = "Tokenware"
+copyright = "Tokenware contributors, MIT License"
+sign_identity = "-"
+resources = ["THIRD_PARTY_NOTICES.txt"]

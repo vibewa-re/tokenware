@@ -26,11 +26,11 @@ Download it from [Releases](https://github.com/vibewa-re/tokenware/releases/late
 
 The builds aren't signed, so the first start needs a confirmation: on Windows choose **More info**, then **Run anyway**; on macOS go to **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-It asks for the endpoint and token the first time, and you can change them later under **Settings** in the tray icon's menu. It then pushes every 10 minutes. Turn on **Start at login** in the same menu to keep it running.
+Click its tray icon to enter the endpoint and token, or to change them later. It then pushes every 10 minutes. Right-click the icon and turn on **Start at login** to keep it running, or **Use monochrome icon** for a plain T.
 
 The app downloads [toktrack](https://github.com/mag123c/toktrack) from its GitHub releases the first time it pushes, and checks for a newer version once a day.
 
-On Linux the icon needs a desktop with tray support. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
+On Linux the icon needs a desktop with tray support. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/). If a click opens the menu instead, choose **Settings** there.
 
 ### Script
 
@@ -161,12 +161,20 @@ bun run test
 
 ### Tray app
 
-It's a [Tauri](https://tauri.app) app in `app/`. Install [Rust and the libraries Tauri needs](https://tauri.app/start/prerequisites/), then in `app/`:
+It's a [Rune](https://github.com/anomalyco/rune) app in `app/`. Install [Rust](https://rustup.rs), then in `app/`:
 
 ```sh
-npx @tauri-apps/cli dev
-npx @tauri-apps/cli build    # installers in target/release/bundle/
+cargo run
 cargo test
+```
+
+`cargo run --features snap -- --window Tokenware --scene pushed --snap panel.png` draws the panel to a file without opening it. The other scenes are in `src/panel.rs`.
+
+To build the installers into `app/out/`, run `package.sh`. On Windows it needs Git Bash and [Inno Setup 6](https://jrsoftware.org/isinfo.php); if that isn't in `C:\Program Files (x86)`, point `ISCC` at its `ISCC.exe`. On macOS and Linux, first install Rune's CLI from the same `rev` as in `app/Cargo.toml`; on Linux, also point `APPIMAGETOOL` at [appimagetool](https://github.com/AppImage/appimagetool).
+
+```sh
+cargo install --locked --git https://github.com/anomalyco/rune --rev <rev> rune-cli
+./package.sh
 ```
 
 To release it, set the version in `app/Cargo.toml`, run `cargo check` to update the lockfile, commit, and push a matching tag:
@@ -189,4 +197,4 @@ GitHub Actions builds it for every platform and drafts a release for you to publ
 
 ## License
 
-[MIT](LICENSE). The font is [Jersey 10](https://github.com/scfried/soft-type-jersey), under the [SIL Open Font License](public/fonts/OFL.txt).
+[MIT](LICENSE). The font is [Jersey 10](https://github.com/scfried/soft-type-jersey), under the [SIL Open Font License](public/fonts/OFL.txt). The tray app includes Rune; see its [notices](app/THIRD_PARTY_NOTICES.txt).

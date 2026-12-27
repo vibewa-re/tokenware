@@ -2,4 +2,4 @@ node_modules/
 .wrangler/
 wrangler.jsonc
 app/target/
-app/gen/
+app/out/

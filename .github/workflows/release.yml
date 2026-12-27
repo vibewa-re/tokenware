@@ -32,32 +32,45 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
       - name: Check that the tag matches the app's version
         if: github.ref_type == 'tag'
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
-      - name: Install Linux libraries
+      - name: Install Linux libraries and appimagetool
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev
+          case $(uname -m) in
+            x86_64) sum=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 ;;
+            aarch64) sum=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
+          esac
+          tool=$RUNNER_TEMP/appimagetool
+          curl -fsSL -o "$tool" "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$(uname -m).AppImage"
+          echo "$sum  $tool" | sha256sum -c
+          chmod +x "$tool"
+          echo "APPIMAGETOOL=$tool" >> "$GITHUB_ENV"
+          # The runner has no FUSE, which AppImages otherwise need to start.
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
       - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
       - run: rustup default stable
+      - name: Install Rune's CLI
+        if: runner.os != 'Windows'
+        run: |
+          rev=$(grep -m1 -oE '[0-9a-f]{40}' Cargo.toml)
+          cargo install --locked --git https://github.com/anomalyco/rune --rev "$rev" rune-cli
       - run: cargo test --locked --target ${{ matrix.target }}
-      - run: npx -y @tauri-apps/cli@2.13.1 build --ci --target ${{ matrix.target }} -- --locked
+      - run: ./package.sh ${{ matrix.target }}
       - name: Name the installers after the platform
         run: |
-          mkdir out
-          for file in target/${{ matrix.target }}/release/bundle/*/*.{exe,dmg,deb,AppImage}; do
-            if [ -f "$file" ]; then cp "$file" "out/Tokenware-${{ matrix.name }}.${file##*.}"; fi
+          mkdir installers
+          for file in out/*.{exe,dmg,deb,AppImage}; do
+            if [ -f "$file" ]; then cp "$file" "installers/Tokenware-${{ matrix.name }}.${file##*.}"; fi
           done
-          ls -l out
+          ls -l installers
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.name }}
-          path: app/out/*
+          path: app/installers/*
           if-no-files-found: error
 
   release:
