@@ -1,30 +1,26 @@
 import { expect, test } from "bun:test";
-import { publicModel } from "./models.js";
+import { modelName } from "./models.js";
 
 test.each([
   ["claude-opus-5-5", "claude-opus-5-5"],
-  ["gpt-5-3-codex::github-copilot", "gpt-5-3-codex"],
+  ["zai-glm-5-3-flash::mistral", "zai-glm-5-3-flash"],
+  ["Qwen4-35B-A3B (vLLM, 2 GPU)::custom", "Qwen4-35B-A3B (vLLM, 2 GPU)"],
+  ["ft:gpt-4o-mini:acme-corp::openai", "ft:gpt-4o-mini:acme-corp"],
   ["openrouter/anthropic/claude-sonnet-5.5", "claude-sonnet-5.5"],
-  ["o4-mini", "o4-mini"],
-  ["Qwen3:8b", "qwen3:8b"],
-])("keeps public model %s", (key, id) => {
-  expect(publicModel(key)).toBe(id);
+  ["my-deployment", "my-deployment"],
+])("names %s", (key, name) => {
+  expect(modelName(key)).toBe(name);
 });
 
 test.each([
-  "ft:gpt-4o-mini:acme-corp:jane:abc123",
   "/home/jane/models/llama-3.gguf",
-  "C:\\Users\\jane\\models\\llama-3.gguf",
+  "C:\\Users\\Jane Doe\\models\\llama-3.gguf",
   "~/models/llama-3.gguf",
-  "jane@example.com",
-  "claude jane@example.com",
-  "gptjane",
-  "janes-deployment",
-  "",
-])("hides private model %s", (key) => {
-  expect(publicModel(key)).toBe("other");
+  "/home/jane/models/llama-3.gguf/",
+])("drops the folders from %s", (key) => {
+  expect(modelName(key)).toBe("llama-3.gguf");
 });
 
-test("drops the owner from a hosted model", () => {
-  expect(publicModel("jane/llama-3-8b")).toBe("llama-3-8b");
+test.each(["", "::openai", "/"])("names a model without a name: %p", (key) => {
+  expect(modelName(key)).toBe("unknown");
 });

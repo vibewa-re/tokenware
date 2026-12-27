@@ -55,7 +55,9 @@ The app and the script share `~/.config/tokenware.json`, so you can switch betwe
 
 Each member's name, and per day and model their requests, tokens and cost. The name is whatever their token was made for, so it can be an alias.
 
-Machine ids are stored but never returned. Prompts, project names and paths are never sent. Model names can be private too (fine-tunes, local files, custom deployments), so any that isn't from a known public family is stored as `other`. To add a family, edit `src/models.js`; the next push fills in its history.
+Machine ids are stored but never returned. Prompts and project names are never sent.
+
+Every model is shown by its real name, including fine-tunes, local models and custom deployments, so don't push if one of those names is private. If the name is a file path, only the file name is kept.
 
 ## Host a server
 
@@ -179,7 +181,7 @@ GitHub Actions builds it for every platform and drafts a release for you to publ
 ## Files
 
 - `src/worker.js`: the API
-- `src/models.js`: decides which model names are public
+- `src/models.js`: turns toktrack's model keys into names
 - `migrations/`: the database schema
 - `member.js`: adds and removes members
 - `public/`: the page, and `push.mjs`

@@ -5,9 +5,10 @@
 //   node push.mjs --dry-run  prints what would be sent, and sends nothing
 //
 // Usage comes from `npx toktrack`. What leaves your machine is a random id for
-// it and, per day and model: request count, token counts and cost. No prompts,
-// project names or paths. The page shows these publicly under the name your token
-// was made for. Pushing again updates what's there, so run it as often as you like.
+// it and, per day and model: request count, token counts and cost. No prompts or
+// project names. The page shows these publicly, model names included, under the
+// name your token was made for. Pushing again updates what's there, so run it as
+// often as you like.
 
 import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";

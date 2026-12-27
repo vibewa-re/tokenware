@@ -1,7 +1,7 @@
 // The API. GET /api/usage and GET /api/members are public; POST /api/usage takes
 // one machine's toktrack history. See the README.
 
-import { publicModel } from "./models.js";
+import { modelName } from "./models.js";
 
 const DAY_MS = 86_400_000;
 const CACHE_SECONDS = 300;
@@ -167,7 +167,7 @@ function parsePush(body) {
 
       // toktrack reports models it has no price for as costing 0.
       const row = [requests, cost ? 0 : requests, input, output, cacheRead, cacheWrite, cost];
-      const model = publicModel(name);
+      const model = modelName(name);
       const key = `${day.date} ${model}`;
       const sum = rows.get(key);
       if (sum) row.forEach((value, i) => (sum[i + 2] += value));

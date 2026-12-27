@@ -126,11 +126,12 @@ function summarise(rows, range) {
 }
 
 const ranked = (models, metric) =>
-  models.filter((model) => model.model !== "other" && model[metric] > 0).sort((a, b) => b[metric] - a[metric]);
+  models.filter((model) => model[metric] > 0).sort((a, b) => b[metric] - a[metric]);
 
-/** The biggest models by `metric` as chart series, with the rest summed as "Other". */
+/** The biggest models by `metric` as chart series, with the rest summed as one. */
 function modelSeries({ models, spread }, metric) {
-  const top = ranked(models, metric).slice(0, FILLS.length);
+  const all = ranked(models, metric);
+  const top = all.slice(0, FILLS.length);
   // The top models by cost keep their fills on every page; others use what's left.
   const byCost = new Map(ranked(models, "costUsd").slice(0, FILLS.length).map(({ model }, i) => [model, FILLS[i]]));
   const kept = new Map(top.filter(({ model }) => byCost.has(model)).map(({ model }) => [model, byCost.get(model)]));
@@ -143,9 +144,15 @@ function modelSeries({ models, spread }, metric) {
     total,
     values: spread((row) => row[metric], (row) => row.model === model),
   }));
-  const rest = spread((row) => row[metric], (row) => !fills.has(row.model));
-  const total = rest.reduce((sum, value) => sum + value, 0);
-  if (total) series.push({ name: "Other", fill: OTHER_FILL, total, values: rest });
+  const rest = all.slice(FILLS.length);
+  if (rest.length) {
+    series.push({
+      name: rest.length === 1 ? rest[0].model : `${rest.length} more models`,
+      fill: OTHER_FILL,
+      total: rest.reduce((sum, model) => sum + model[metric], 0),
+      values: spread((row) => row[metric], (row) => !fills.has(row.model)),
+    });
+  }
   return { series, fillOf: (model) => fills.get(model) ?? OTHER_FILL };
 }
 
