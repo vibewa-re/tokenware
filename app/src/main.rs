@@ -30,9 +30,13 @@ static MENU: Mutex<Menu> = Mutex::new(Menu {
     login: false,
     monochrome: false,
 });
-/// The lock keeps pushes one at a time.
-static TOKTRACK: LazyLock<Mutex<Toktrack>> =
-    LazyLock::new(|| Mutex::new(Toktrack::new(toktrack::folder(ID))));
+/// The lock keeps pushes one at a time. Without a data folder there's no home folder
+/// either, so the settings can't be read and nothing gets this far.
+static TOKTRACK: LazyLock<Mutex<Toktrack>> = LazyLock::new(|| {
+    Mutex::new(Toktrack::new(
+        dirs::data_local_dir().unwrap_or_default().join(ID),
+    ))
+});
 
 /// What changes in the tray icon's menu.
 struct Menu {
@@ -161,12 +165,14 @@ fn main() {
     #[cfg(windows)]
     rune_update::win_install::cli::run_if_asked_with_product(
         || {
-            Some(rune_update::win_install::ProductSpec::new(
+            let spec = rune_update::win_install::ProductSpec::new(
                 "Tokenware",
                 ID,
                 "tokenware.exe",
                 env!("CARGO_PKG_VERSION"),
-            ))
+            );
+            // It would otherwise register tokenware:// links.
+            Some(spec.with_scheme(""))
         },
         || None,
     );
