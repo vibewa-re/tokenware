@@ -89,6 +89,8 @@ nav, .choice {
 
 /* The triangle is drawn on the font's pixel grid, like the sort markers. */
 select {
+  /* Without this, Firefox leaves letter-spacing out of the width and cuts names off. */
+  field-sizing: content;
   margin-left: auto;
   padding: 0 20px 0 0;
   border: 0;
