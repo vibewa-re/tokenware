@@ -20,7 +20,7 @@ use panel::Panel;
 use rune::{App, AppSpec, LoginItemStatus, OverlayHandle, Tray, TrayEvent, TrayItem, TraySpec, el};
 use toktrack::Toktrack;
 
-/// Also in rune.toml, and what the installer registers the app as.
+/// Also in rune.toml and installer.iss.
 const ID: &str = "re.vibewa.tokenware";
 const PUSH_EVERY: Duration = Duration::from_secs(10 * 60);
 
@@ -161,21 +161,6 @@ fn toggle_monochrome() {
 }
 
 fn main() {
-    // The installer is this exe too, and so is the uninstaller.
-    #[cfg(windows)]
-    rune_update::win_install::cli::run_if_asked_with_product(
-        || {
-            let spec = rune_update::win_install::ProductSpec::new(
-                "Tokenware",
-                ID,
-                "tokenware.exe",
-                env!("CARGO_PKG_VERSION"),
-            );
-            // It would otherwise register tokenware:// links.
-            Some(spec.with_scheme(""))
-        },
-        || None,
-    );
     rune::set_app_id(ID);
     let headless = rune::is_headless();
     if !headless && !rune::single_instance(ID) {

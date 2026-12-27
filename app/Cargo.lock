@@ -1151,11 +1151,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rune-sha"
-version = "0.1.0"
-source = "git+https://github.com/anomalyco/rune?rev=b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621#b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621"
-
-[[package]]
 name = "rune-shape"
 version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621#b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621"
@@ -1319,13 +1314,6 @@ dependencies = [
 name = "rune-update"
 version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621#b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621"
-dependencies = [
- "rune-core",
- "rune-deflate",
- "rune-json",
- "rune-sha",
- "rune-win32",
-]
 
 [[package]]
 name = "rune-vector"

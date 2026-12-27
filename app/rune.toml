@@ -1,4 +1,4 @@
-# For `rune bundle`. The icon and category differ per platform, so package.sh adds them.
+# For `rune bundle`, which packages for macOS and Linux. The icon and category differ per platform, so package.sh adds them.
 [bundle]
 name = "Tokenware"
 id = "re.vibewa.tokenware"

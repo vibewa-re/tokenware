@@ -32,15 +32,14 @@ ureq = { version = "3.6", features = ["json"] }
 url = "2.5"
 uuid = { version = "1", features = ["v4"] }
 
-# The Windows installer is the app itself with its files attached.
-[target.'cfg(windows)'.dependencies]
-rune-update = { git = "https://github.com/anomalyco/rune", rev = "b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621", default-features = false, features = ["win-install"] }
-
 [build-dependencies]
 rune-update = { git = "https://github.com/anomalyco/rune", rev = "b6ce000ee0dfe1c1de3c7ab8ea1ed5419e298621", default-features = false, features = ["win-resources"] }
 
 [profile.release]
+# Rune is large, so everything here is for a small download.
+codegen-units = 1
 # Full LTO takes several times as long, which the release runners have no time for.
 lto = "thin"
-opt-level = "s"
+opt-level = "z"
+panic = "abort"
 strip = true

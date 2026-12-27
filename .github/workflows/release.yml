@@ -54,6 +54,7 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
       - run: rustup default stable
       - name: Install Rune's CLI
+        if: runner.os != 'Windows'
         run: |
           rev=$(grep -m1 -oE '[0-9a-f]{40}' Cargo.toml)
           cargo install --locked --git https://github.com/anomalyco/rune --rev "$rev" rune-cli
