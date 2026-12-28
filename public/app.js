@@ -56,7 +56,8 @@ const requests = new Map();
 function load(path) {
   let request = requests.get(path);
   if (!request) {
-    request = fetch(path).then((response) => {
+    // Cloudflare lets browsers keep these responses for hours, which would show old usage.
+    request = fetch(path, { cache: "no-store" }).then((response) => {
       if (!response.ok) throw new Error(`${path} answered ${response.status}`);
       return response.json();
     });
